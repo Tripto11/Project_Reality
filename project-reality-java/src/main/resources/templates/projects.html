@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Projects')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="wrap">
+    <h1 class="section-title">Project Directory</h1>
+    <p class="muted">Search and filter development projects across Bangladesh. Demo projects are clearly labelled.</p>
+
+    <form class="filters" method="get" th:action="@{/projects}">
+        <input type="search" name="q" placeholder="Search name, code or district" th:value="${q}">
+        <select name="division">
+            <option value="">All divisions</option>
+            <option th:each="d : ${divisions}" th:value="${d}" th:text="${d}" th:selected="${d == division}"></option>
+        </select>
+        <select name="district">
+            <option value="">All districts</option>
+            <option th:each="d : ${districts}" th:value="${d}" th:text="${d}" th:selected="${d == district}"></option>
+        </select>
+        <select name="type">
+            <option value="">All types</option>
+            <option th:each="t : ${types}" th:value="${t}" th:text="${t}" th:selected="${t == type}"></option>
+        </select>
+        <select name="status">
+            <option value="">All statuses</option>
+            <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s}" th:selected="${s.name() == status}"></option>
+        </select>
+        <button class="btn btn-primary" type="submit">Search</button>
+    </form>
+
+    <p class="muted" th:text="${#lists.size(views)} + ' project(s) found'">0 projects</p>
+    <div class="grid grid-3">
+        <article class="card reveal" th:each="v : ${views}" th:classappend="'risk-' + ${#strings.toLowerCase(v.risk.level())}">
+            <span class="badge" th:classappend="'badge-' + ${#strings.toLowerCase(v.project.status.name())}"
+                  th:text="${v.project.status}">ONGOING</span>
+            <span class="badge" th:classappend="'badge-risk-' + ${#strings.toLowerCase(v.risk.level())}"
+                  th:text="'Risk ' + ${v.risk.total()} + '/100'">Risk</span>
+            <span class="badge badge-demo" th:if="${v.project.demoData}">Demo data</span>
+            <h3><a th:href="@{/projects/{id}(id=${v.project.id})}" th:text="${v.project.name}">Project</a></h3>
+            <p class="muted" th:text="${v.project.code} + ' - ' + ${v.project.type} + ' - ' + ${v.project.upazila} + ', ' + ${v.project.district} + ', ' + ${v.project.division} + ' Division'">Place</p>
+            <div class="bar-row">
+                <div class="bar-label"><span>Spending</span><b th:text="${fmt.pct(v.financialProgress)}">0%</b></div>
+                <div class="bar bar-fin"><i th:attr="data-width=${v.financialProgress}"></i></div>
+            </div>
+            <div class="bar-row">
+                <div class="bar-label"><span>Work done</span><b th:text="${fmt.pct(v.physicalProgress)}">0%</b></div>
+                <div class="bar bar-phys"><i th:attr="data-width=${v.physicalProgress}"></i></div>
+            </div>
+            <div class="alert" th:if="${v.needsReview}">⚠ Needs Review - gap <b th:text="${fmt.pct(v.gap)}">0%</b></div>
+            <p><b th:text="${fmt.money(v.project.effectiveBudget())}">৳0</b>
+                <span class="muted">budget</span></p>
+            <p>
+                <a class="btn" th:href="@{/projects/{id}(id=${v.project.id})}">View details</a>
+                <a class="btn btn-ghost" target="_blank" rel="noopener"
+                   th:href="'https://www.google.com/maps/search/?api=1&query=' + ${v.project.latitude} + ',' + ${v.project.longitude}">Open in Google Maps</a>
+            </p>
+        </article>
+    </div>
+    <p class="muted" th:if="${#lists.isEmpty(views)}">No projects match your filters.</p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

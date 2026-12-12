@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="wrap">
+    <h1 class="section-title">Admin Panel - Owner Only</h1>
+    <p class="muted">Only you (the owner/admin) can edit. Everyone else sees the public view.
+        Financial and progress updates are added as new records - history is never overwritten.</p>
+    <div class="alert alert-ok" th:if="${message != null}" th:text="${message}"></div>
+
+    <section class="card reveal in">
+        <h3>Add a New Project</h3>
+        <form th:action="@{/admin/projects}" method="post">
+            <div class="grid grid-2">
+                <div><label>Project code</label><input name="code" placeholder="PRJ-BD-2026-016" required></div>
+                <div><label>Project name</label><input name="name" required></div>
+                <div><label>Type</label><input name="type" placeholder="Road / Bridge / Health / Education"></div>
+                <div><label>Approved budget (crore taka)</label><input name="approvedBudgetCrore" type="number" step="0.01" required></div>
+                <div><label>Division</label><input name="division" placeholder="Dhaka"></div>
+                <div><label>District</label><input name="district" required></div>
+                <div><label>Upazila</label><input name="upazila"></div>
+                <div><label>Contractor</label><input name="contractor"></div>
+                <div><label>Ministry</label><input name="ministry"></div>
+                <div><label>Agency</label><input name="agency"></div>
+                <div><label>Latitude</label><input name="latitude" type="number" step="any" placeholder="23.8103"></div>
+                <div><label>Longitude</label><input name="longitude" type="number" step="any" placeholder="90.4125"></div>
+                <div><label>Start date</label><input name="startDate" type="date"></div>
+                <div><label>Expected completion</label><input name="expectedEndDate" type="date"></div>
+            </div>
+            <label>Description</label>
+            <textarea name="description" rows="3"></textarea>
+            <p style="margin-top:16px"><button class="btn btn-primary" type="submit">Create project</button></p>
+        </form>
+    </section>
+
+    <section class="card reveal in" style="margin-top:24px">
+        <h3>Manage Projects</h3>
+        <div th:each="v : ${views}" style="border-bottom:1px solid var(--line);padding:16px 0">
+            <b th:text="${v.project.name}">Project</b>
+            <span class="badge" th:classappend="'badge-' + ${#strings.toLowerCase(v.project.status.name())}"
+                  th:text="${v.project.status}"></span>
+            <span class="muted" th:text="${v.project.code} + ' - ' + ${v.project.district}"></span>
+            <form th:action="@{/admin/projects/{id}/status(id=${v.project.id})}" method="post"
+                  style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+                <select name="status" style="width:auto">
+                    <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s}"
+                            th:selected="${s == v.project.status}"></option>
+                </select>
+                <button class="btn" type="submit">Update status</button>
+            </form>
+            <form th:action="@{/admin/projects/{id}/financial(id=${v.project.id})}" method="post"
+                  style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+                <input name="releasedCrore" type="number" step="0.01" placeholder="Released (crore)" style="width:170px" required>
+                <input name="expenditureCrore" type="number" step="0.01" placeholder="Expenditure (crore)" style="width:190px" required>
+                <input name="contractorPaymentCrore" type="number" step="0.01" placeholder="Contractor paid (crore)" style="width:200px">
+                <input name="source" placeholder="Source" style="width:160px">
+                <button class="btn" type="submit">Add financial update</button>
+            </form>
+            <form th:action="@{/admin/projects/{id}/progress(id=${v.project.id})}" method="post"
+                  style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+                <input name="physicalProgressPercent" type="number" step="0.1" min="0" max="100"
+                       placeholder="Physical progress %" style="width:180px" required>
+                <input name="completedWork" placeholder="Completed work (e.g. 6 km of 10 km)" style="width:260px">
+                <input name="note" placeholder="Note" style="width:200px">
+                <button class="btn" type="submit">Add progress update</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="card reveal in" style="margin-top:24px">
+        <h3>Users &amp; Roles</h3>
+        <table>
+            <tr><th>Name</th><th>Email</th><th>Role</th><th>Change role</th></tr>
+            <tr th:each="u : ${users}">
+                <td th:text="${u.fullName}"></td>
+                <td th:text="${u.email}"></td>
+                <td th:text="${u.role}"></td>
+                <td>
+                    <form th:action="@{/admin/users/{id}/role(id=${u.id})}" method="post"
+                          style="display:flex;gap:8px">
+                        <select name="role" style="width:auto">
+                            <option th:each="r : ${T(com.projectreality.model.Role).values()}"
+                                    th:value="${r.name()}" th:text="${r}"
+                                    th:selected="${r == u.role}"></option>
+                        </select>
+                        <button class="btn" type="submit">Save</button>
+                    </form>
+                </td>
+            </tr>
+        </table>
+    </section>
+
+    <section class="card reveal in" style="margin-top:24px">
+        <h3>Audit Log</h3>
+        <table>
+            <tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr>
+            <tr th:each="a : ${auditLogs}">
+                <td th:text="${#temporals.format(a.createdAt,'dd MMM yyyy HH:mm')}"></td>
+                <td th:text="${a.actorEmail}"></td>
+                <td th:text="${a.action}"></td>
+                <td th:text="${a.detail}"></td>
+            </tr>
+        </table>
+        <p class="muted" th:if="${#lists.isEmpty(auditLogs)}">No audit entries yet.</p>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

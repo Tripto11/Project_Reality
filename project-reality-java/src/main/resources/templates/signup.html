@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Create an account')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="wrap">
+    <div class="card form-card reveal in">
+        <h1>Create an account</h1>
+        <p class="muted">Create an account to follow your reports, save projects and get
+            notifications. You can also file a report without an account.</p>
+
+        <form th:action="@{/signup}" method="post" enctype="multipart/form-data" id="signupForm">
+            <label>Full name</label>
+            <input type="text" name="fullName" th:value="${fullName}" autocomplete="name">
+            <div class="field-error" th:if="${errors != null and errors['fullName'] != null}" th:text="${errors['fullName']}"></div>
+
+            <label>Mobile (optional - verified with a code)</label>
+            <input type="tel" name="phone" id="phone" th:value="${phone}" placeholder="01XXXXXXXXX">
+            <p style="margin-top:10px">
+                <button class="btn" type="button" id="sendCodeBtn">📞 Send verification code</button>
+            </p>
+            <div id="otpBox" style="display:none">
+                <div class="alert" id="otpMessage"></div>
+                <div class="tracking-id" id="demoCode" style="display:none"></div>
+                <label>Enter the 6-digit code</label>
+                <input type="text" name="phoneCode" id="phoneCode" inputmode="numeric"
+                       maxlength="6" placeholder="6-digit code">
+                <p style="margin-top:10px">
+                    <button class="btn btn-primary" type="button" id="verifyCodeBtn">Verify code</button>
+                    <button class="btn btn-ghost" type="button" id="resendBtn" disabled>Resend code</button>
+                </p>
+                <div id="otpResult"></div>
+            </div>
+            <p class="field-hint" th:if="${otpDemoMode}">Demo mode: no SMS service is connected yet,
+                so the code is shown here in the app. Real SMS activates when an SMS provider is configured.</p>
+
+            <div class="grid grid-2">
+                <div>
+                    <label>Home district</label>
+                    <input type="text" name="district" th:value="${district}" placeholder="e.g. Netrokona">
+                </div>
+                <div>
+                    <label>Occupation (optional)</label>
+                    <input type="text" name="occupation" th:value="${occupation}" placeholder="e.g. Student">
+                </div>
+            </div>
+
+            <label>Short bio (optional)</label>
+            <textarea name="bio" rows="2" th:text="${bio}"></textarea>
+
+            <label>Profile photo (optional)</label>
+            <input type="file" name="photo" accept="image/*">
+
+            <label>Email</label>
+            <input type="email" name="email" th:value="${email}" autocomplete="email">
+            <div class="field-error" th:if="${errors != null and errors['email'] != null}" th:text="${errors['email']}"></div>
+
+            <label>Password</label>
+            <input type="password" name="password" autocomplete="new-password">
+            <p class="field-hint">At least 6 characters.</p>
+            <div class="field-error" th:if="${errors != null and errors['password'] != null}" th:text="${errors['password']}"></div>
+
+            <p class="muted" style="margin-top:16px">Verification Officer, Project Authority and Admin
+                accounts are issued only by the platform administration - for security, they cannot
+                be self-registered.</p>
+            <p style="margin-top:18px"><button class="btn btn-primary" type="submit">Create account</button></p>
+        </form>
+        <p class="muted">Already have an account? <a th:href="@{/login}">Log in</a></p>
+    </div>
+</main>
+<script>
+(function () {
+  var csrf = document.querySelector('meta[name="_csrf"]').content;
+  var csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
+  var phone = document.getElementById("phone");
+  var box = document.getElementById("otpBox");
+  var msg = document.getElementById("otpMessage");
+  var demo = document.getElementById("demoCode");
+  var result = document.getElementById("otpResult");
+  var resend = document.getElementById("resendBtn");
+  var cooldown = null;
+
+  function post(url, params) {
+    var body = new URLSearchParams(params);
+    var headers = { "Content-Type": "application/x-www-form-urlencoded" };
+    headers[csrfHeader] = csrf;
+    return fetch(url, { method: "POST", headers: headers, body: body })
+      .then(function (r) { return r.json(); });
+  }
+  function startCooldown() {
+    var left = 60;
+    resend.disabled = true;
+    clearInterval(cooldown);
+    cooldown = setInterval(function () {
+      left--;
+      resend.textContent = left > 0 ? "Resend code in " + left + "s" : "Resend code";
+      if (left <= 0) { resend.disabled = false; clearInterval(cooldown); }
+    }, 1000);
+    resend.textContent = "Resend code in 60s";
+  }
+  function requestCode() {
+    if (!phone.value.trim()) { alert("Please enter your mobile number first."); return; }
+    post("/signup/otp/request", { phone: phone.value }).then(function (data) {
+      box.style.display = "block";
+      msg.textContent = data.message || "";
+      if (data.demoCode) {
+        demo.style.display = "block";
+        demo.textContent = data.demoCode;
+      } else {
+        demo.style.display = "none";
+      }
+      document.getElementById("phoneCode").focus();
+      startCooldown();
+    }).catch(function () {
+      box.style.display = "block";
+      msg.textContent = "Could not request a code. Please try again.";
+    });
+  }
+  document.getElementById("sendCodeBtn").addEventListener("click", requestCode);
+  resend.addEventListener("click", requestCode);
+  document.getElementById("verifyCodeBtn").addEventListener("click", function () {
+    var code = document.getElementById("phoneCode").value;
+    post("/signup/otp/verify", { phone: phone.value, code: code }).then(function (data) {
+      result.innerHTML = '<div class="alert ' + (data.ok ? "alert-ok" : "alert-error") + '">'
+        + (data.ok ? "✓ " : "") + data.message + "</div>";
+    });
+  });
+})();
+</script>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

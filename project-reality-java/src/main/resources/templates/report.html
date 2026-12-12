@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Report an Issue')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="wrap">
+    <div class="card form-card reveal in">
+        <h1>Report an Issue</h1>
+        <p class="muted">Your report is <b>not public immediately</b>. It goes through verification
+            first, and you get a tracking ID to follow its status. A verified observation is
+            not confirmed misconduct.</p>
+        <form th:action="@{/report}" method="post" enctype="multipart/form-data">
+            <label>Project</label>
+            <select name="projectId">
+                <option value="">Not sure / general</option>
+                <option th:each="p : ${projects}" th:value="${p.id}"
+                        th:text="${p.name} + ' (' + ${p.district} + ')'"
+                        th:selected="${selectedProjectId != null and selectedProjectId == p.id}"></option>
+            </select>
+            <label>Category</label>
+            <select name="category" required>
+                <option th:each="c : ${categories}" th:value="${c}" th:text="${c}"></option>
+            </select>
+            <label>What did you observe?</label>
+            <textarea name="description" rows="5" required
+                      placeholder="Describe what you saw, where and when. Facts only, please."></textarea>
+            <label>Location</label>
+            <input type="text" name="locationText" placeholder="Upazila, district, landmark">
+            <label>Date of incident</label>
+            <input type="date" name="incidentDate">
+            <label>Photo / evidence (optional)</label>
+            <input type="file" name="evidence" accept="image/*,.pdf">
+            <label>Contact (optional, never shown publicly)</label>
+            <input type="text" name="contact" placeholder="Phone or email for follow-up">
+            <label style="font-weight:600">
+                <input type="checkbox" name="anonymous" value="true" style="width:auto">
+                Report anonymously (your identity is not attached)
+            </label>
+            <p style="margin-top:22px"><button class="btn btn-report" type="submit">Submit report</button></p>
+        </form>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

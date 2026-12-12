@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <meta name="theme-color" content="#050b18">
+    <title th:text="${title} + ' - Project Reality'">Project Reality</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:fragment="nav">
+<div id="bootSplash" aria-hidden="true">
+    <div class="boot-words"><span>PROJECT</span><span class="boot-glow">REALITY</span></div>
+    <div class="boot-tag">Where Public Money Meets Public Reality</div>
+    <div class="boot-sweep"></div>
+</div>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="grain" aria-hidden="true"></div>
+<div id="cursorGlow" aria-hidden="true"></div>
+<header class="nav">
+    <a class="brand" th:href="@{/}">
+        <span class="brand-eye">◉</span>
+        <span><strong>Project Reality</strong><small>Where Public Money Meets Public Reality</small></span>
+    </a>
+    <nav class="nav-links">
+        <a th:href="@{/}">Home</a>
+        <a th:href="@{/projects}">Projects</a>
+        <a th:href="@{/map}">Map</a>
+        <a th:href="@{/track}">Track report</a>
+        <a th:href="@{/compare}">Compare</a>
+        <a th:href="@{/assistant}">Assistant</a>
+        <span th:if="${me != null}">
+            <a th:href="@{/dashboard}">Dashboard</a>
+            <a th:if="${me.role.name() == 'ADMIN'}" th:href="@{/admin}">Admin</a>
+            <a th:if="${me.role.name() == 'VERIFIER' or me.role.name() == 'ADMIN'}" th:href="@{/verifier}">Verify</a>
+            <a th:if="${me.role.name() == 'AUTHORITY' or me.role.name() == 'ADMIN'}" th:href="@{/authority}">Respond to reports</a>
+            <a th:href="@{/profile}" th:text="${me.fullName}">Profile</a>
+        </span>
+        <a th:if="${me == null}" th:href="@{/login}">Log in</a>
+        <a class="btn btn-report" th:href="@{/report}">⚑ Report</a>
+        <form th:if="${me != null}" th:action="@{/logout}" method="post" class="inline-form">
+            <button class="btn btn-ghost" type="submit">Log out</button>
+        </form>
+    </nav>
+</header>
+<nav class="tabbar" aria-label="Mobile">
+    <a th:href="@{/}"><span>⌂</span>Home</a>
+    <a th:href="@{/projects}"><span>▦</span>Projects</a>
+    <a class="tab-report" th:href="@{/report}"><span>⚑</span>Report</a>
+    <a th:href="@{/map}"><span>◎</span>Map</a>
+    <a th:href="@{/assistant}"><span>✦</span>Assistant</a>
+    <a th:if="${me == null}" th:href="@{/login}"><span>◉</span>Log in</a>
+    <a th:if="${me != null}" th:href="@{/dashboard}"><span>◉</span>Dashboard</a>
+</nav>
+</div>
+
+<footer class="footer" th:fragment="footer">
+    <p><strong>Project Reality</strong> - Where Public Money Meets Public Reality.</p>
+    <p class="muted">A risk score or budget-progress gap is a verification signal, not proof of
+        corruption. Verified Observation is not confirmed misconduct. Demo projects are clearly
+        labelled and are fictional.</p>
+    <script th:src="@{/js/app.js}"></script>
+</footer>
+</body>
+</html>

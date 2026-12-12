@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('About')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="wrap">
+
+    <div class="hero">
+        <span class="eyebrow">About</span>
+        <h1>Where Public Money<br>Meets <span class="glow">Public Reality</span></h1>
+        <p class="lead">Project Reality is a public project monitoring, transparency and
+            accountability platform for Bangladeshi government development projects - roads,
+            bridges, schools, hospitals, drainage and more.</p>
+    </div>
+    <div class="grid grid-2">
+        <section class="card reveal in"><h3>What it shows</h3>
+            <p>Approved and revised budget, funds released, expenditure, remaining money,
+               financial progress vs physical progress, timeline, photos and verified
+               citizen reports - for every project, on one map.</p></section>
+        <section class="card reveal in"><h3>How to read the signals</h3>
+            <p>A budget-vs-progress gap or a high risk score is a <b>verification signal</b>,
+               never proof of corruption. Every score shows its reasons. A verified citizen
+               observation is not confirmed misconduct, and authorities get a chance to respond.</p></section>
+        <section class="card reveal in"><h3>Citizen reporting</h3>
+            <p>Anyone can report incomplete work, stopped work, poor quality or missing
+               information - anonymously if they wish. Reports are verified before they
+               become public, and every report gets a tracking ID.</p></section>
+        <section class="card reveal in"><h3>Demo data</h3>
+            <p>The seeded projects are clearly labelled demo data so the platform can be
+               explored safely. Replace them with published, sourced project data before
+               real public use.</p></section>
+    </div>
+
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

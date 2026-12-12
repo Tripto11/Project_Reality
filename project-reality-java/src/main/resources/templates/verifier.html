@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Verification Queue')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="wrap">
+    <h1 class="section-title">Verification Queue</h1>
+    <p class="muted">Reports are not public before verification. "Verified Observation" means the
+        observation was checked against evidence - it is not confirmed misconduct.</p>
+    <div class="alert alert-ok" th:if="${message != null}" th:text="${message}"></div>
+
+    <section class="card reveal in" th:each="r : ${reports}" style="margin-bottom:18px">
+        <b th:text="${r.trackingId}">PR-2026-000000</b>
+        <span class="badge badge-ongoing" th:text="${r.status.label}">Submitted</span>
+        <span class="badge badge-demo" th:if="${r.anonymous}">Anonymous</span>
+        <h3 th:text="${r.category}">Category</h3>
+        <p th:text="${r.description}">Description</p>
+        <p class="muted">
+            <span th:if="${r.project != null}" th:text="'Project: ' + ${r.project.name} + ' - '"></span>
+            <span th:text="${r.locationText}"></span>
+            <span th:text="' - Submitted ' + ${#temporals.format(r.createdAt,'dd MMM yyyy HH:mm')}"></span>
+        </p>
+        <img th:if="${r.evidencePath != null}" th:src="${r.evidencePath}" alt="Evidence"
+             style="max-width:420px;border-radius:12px">
+        <form th:action="@{/verifier/reports/{id}/status(id=${r.id})}" method="post"
+              style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+            <select name="status" style="width:auto">
+                <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.label}"
+                        th:selected="${s == r.status}"></option>
+            </select>
+            <input name="verifierNote" placeholder="Verifier note (public when verified)"
+                   th:value="${r.verifierNote}" style="flex:1;min-width:240px">
+            <button class="btn btn-primary" type="submit">Update</button>
+        </form>
+        <div class="thread" th:if="${threads[r.id] != null and !#lists.isEmpty(threads[r.id])}">
+            <div class="msg" th:each="m : ${threads[r.id]}"
+                 th:classappend="${m.kind.name() == 'AUTHORITY_REPLY' ? 'authority' : 'reporter'}">
+                <div class="who"><b th:text="${m.authorName}">Authority</b> ·
+                    <span th:text="${m.kindLabel()}">Reply</span>
+                    <span class="badge badge-demo" th:if="${m.hidden}">Hidden</span></div>
+                <div th:text="${m.body}">Reply text</div>
+                <form th:if="${!m.hidden}" method="post" th:action="@{/verifier/responses/{id}/hide(id=${m.id})}"
+                      style="margin-top:8px"><button class="btn btn-ghost" type="submit">Hide from public thread</button></form>
+                <form th:if="${m.hidden}" method="post" th:action="@{/verifier/responses/{id}/restore(id=${m.id})}"
+                      style="margin-top:8px"><button class="btn" type="submit">Restore to public thread</button></form>
+            </div>
+        </div>
+    </section>
+    <p class="muted" th:if="${#lists.isEmpty(reports)}">No reports yet.</p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

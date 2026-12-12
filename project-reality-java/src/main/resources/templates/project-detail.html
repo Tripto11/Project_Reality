@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${view.project.name})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="wrap" th:with="p=${view.project}">
+    <p><a th:href="@{/projects}">← All projects</a></p>
+    <section class="cover-band reveal in">
+        <div class="cover-bg"></div>
+        <div class="cover-in">
+            <span class="badge" th:classappend="'badge-' + ${#strings.toLowerCase(p.status.name())}" th:text="${p.status}">ONGOING</span>
+            <span class="badge" th:classappend="'badge-risk-' + ${#strings.toLowerCase(view.risk.level())}"
+                  th:text="'Risk ' + ${view.risk.total()} + '/100 · ' + ${view.risk.level()}">Risk</span>
+            <span class="badge badge-demo" th:if="${p.demoData}">Demo data — fictional project</span>
+            <h1 th:text="${p.name}">Project</h1>
+            <p class="muted" th:text="${p.code} + ' · ' + ${p.type} + ' · ' + ${p.upazila} + ', ' + ${p.district} + ', ' + ${p.division} + ' Division'">Place</p>
+            <div class="key-strip">
+                <div class="tile"><small>Approved budget</small><b th:text="${fmt.money(p.effectiveBudget())}">৳0</b></div>
+                <div class="tile"><small>Spent</small><b th:text="${fmt.money(view.expenditure())}">৳0</b></div>
+                <div class="tile"><small>Spending</small><b th:text="${fmt.pct(view.financialProgress)}">0%</b></div>
+                <div class="tile"><small>Work done</small><b th:text="${fmt.pct(view.physicalProgress)}">0%</b></div>
+                <div class="tile"><small>Risk score</small><b th:text="${view.risk.total()} + '/100'">0</b></div>
+            </div>
+        </div>
+    </section>
+    <div class="alert" th:if="${view.needsReview}">
+        ⚠ <b>Needs Review:</b> financial progress (<span th:text="${fmt.pct(view.financialProgress)}"></span>)
+        is <b th:text="${fmt.pct(view.gap)}"></b> ahead of physical progress
+        (<span th:text="${fmt.pct(view.physicalProgress)}"></span>). This can have legitimate causes
+        such as advance payments or material stockpiling. It is a verification signal, not proof of corruption.
+    </div>
+    <nav class="tabs" aria-label="Project sections">
+        <button type="button" class="active" data-tab="overview">Overview</button>
+        <button type="button" data-tab="financials">Financials</button>
+        <button type="button" data-tab="physical">Physical progress</button>
+        <button type="button" data-tab="timeline">Timeline</button>
+        <button type="button" data-tab="evidence">Evidence &amp; reports</button>
+        <button type="button" data-tab="qa">Q&amp;A</button>
+    </nav>
+    <section class="tab-panel active" id="tab-overview">
+        <p th:text="${p.description}">Description</p>
+        <div class="grid grid-2">
+            <section class="card">
+                <h3>Budget vs Reality</h3>
+                <div class="bar-row">
+                    <div class="bar-label"><span>Financial progress (spending)</span><b th:text="${fmt.pct(view.financialProgress)}">0%</b></div>
+                    <div class="bar bar-fin"><i th:attr="data-width=${view.financialProgress}"></i></div>
+                </div>
+                <div class="bar-row">
+                    <div class="bar-label"><span>Physical progress (work on the ground)</span><b th:text="${fmt.pct(view.physicalProgress)}">0%</b></div>
+                    <div class="bar bar-phys"><i th:attr="data-width=${view.physicalProgress}"></i></div>
+                </div>
+                <table>
+                    <tr><td>Ministry</td><td th:text="${p.ministry}">-</td></tr>
+                    <tr><td>Implementing agency</td><td th:text="${p.agency}">-</td></tr>
+                    <tr><td>Contractor</td><td th:text="${p.contractor}">-</td></tr>
+                    <tr><td>Start date</td><td th:text="${p.startDate}">-</td></tr>
+                    <tr><td>Expected completion</td><td th:text="${p.expectedEndDate}">-</td></tr>
+                </table>
+            </section>
+            <section class="card">
+                <h3>Risk Score Breakdown</h3>
+                <p><b style="font-size:44px" th:text="${view.risk.total()}">0</b><span class="muted"> / 100 · </span>
+                    <b th:text="${view.risk.level()}">Low</b></p>
+                <table>
+                    <tr><td>Budget vs progress mismatch</td><td th:text="${view.risk.mismatch()} + ' / 30'">0</td></tr>
+                    <tr><td>Delay</td><td th:text="${view.risk.delay()} + ' / 25'">0</td></tr>
+                    <tr><td>Repeated budget revision</td><td th:text="${view.risk.revision()} + ' / 15'">0</td></tr>
+                    <tr><td>Verified citizen reports</td><td th:text="${view.risk.reports()} + ' / 20'">0</td></tr>
+                    <tr><td>Stale progress data</td><td th:text="${view.risk.staleness()} + ' / 10'">0</td></tr>
+                </table>
+                <p class="muted">The risk score is a verification signal that shows its reasons. It is never a corruption verdict.</p>
+            </section>
+        </div>
+        <section class="card" style="margin-top:22px">
+            <h3>Location on Google Maps</h3>
+            <iframe class="gmap-frame" loading="lazy" allowfullscreen
+                    th:src="${googleMapsApiKey != null and !googleMapsApiKey.isEmpty()} ? 'https://www.google.com/maps/embed/v1/place?key=' + ${googleMapsApiKey} + '&q=' + ${p.latitude} + ',' + ${p.longitude} : 'https://maps.google.com/maps?q=' + ${p.latitude} + ',' + ${p.longitude} + '&z=12&output=embed'"></iframe>
+            <p><a class="btn" target="_blank" rel="noopener" th:href="'https://www.google.com/maps/search/?api=1&query=' + ${p.latitude} + ',' + ${p.longitude}">Open in Google Maps</a>
+                <a class="btn btn-report" th:href="@{/report(projectId=${p.id})}">⚑ Report an issue here</a></p>
+        </section>
+    </section>
+    <section class="tab-panel" id="tab-financials">
+        <section class="card">
+            <h3>Budget Transparency</h3>
+            <div class="tiles">
+                <div class="tile"><small>Approved budget</small><b th:text="${fmt.money(p.approvedBudget)}">৳0</b></div>
+                <div class="tile"><small>Revised budget</small><b th:text="${p.revisedBudget != null ? fmt.money(p.revisedBudget) : 'Not revised'}">-</b></div>
+                <div class="tile"><small>Funds released</small><b th:text="${fmt.money(view.released())}">৳0</b></div>
+                <div class="tile"><small>Expenditure</small><b th:text="${fmt.money(view.expenditure())}">৳0</b></div>
+                <div class="tile"><small>Remaining (released − spent)</small><b th:text="${fmt.money(view.remaining())}">৳0</b></div>
+                <div class="tile"><small>Paid to contractor</small><b th:text="${view.latestFinancial != null ? fmt.money(view.latestFinancial.contractorPayment) : '৳0'}">৳0</b></div>
+            </div>
+            <h4>Financial history</h4>
+            <table>
+                <tr><th>Date</th><th>Released</th><th>Expenditure</th><th>Remaining</th></tr>
+                <tr th:each="f : ${financialHistory}">
+                    <td th:text="${f.recordDate}"></td><td th:text="${fmt.money(f.released)}"></td>
+                    <td th:text="${fmt.money(f.expenditure)}"></td><td th:text="${fmt.money(f.remaining())}"></td>
+                </tr>
+            </table>
+            <p class="muted">History is append-only: updates are new records, never overwrites.</p>
+        </section>
+    </section>
+    <section class="tab-panel" id="tab-physical">
+        <section class="card">
+            <h3>Physical Progress</h3>
+            <div class="bar-row">
+                <div class="bar-label"><span>Work on the ground</span><b th:text="${fmt.pct(view.physicalProgress)}">0%</b></div>
+                <div class="bar bar-phys"><i th:attr="data-width=${view.physicalProgress}"></i></div>
+            </div>
+            <p class="muted" th:if="${view.latestProgress != null}" th:text="'Latest measurement: ' + ${view.latestProgress.completedWork} + ' (' + ${view.latestProgress.recordDate} + ')'"></p>
+            <table>
+                <tr><th>Date</th><th>Physical progress</th><th>Completed work</th></tr>
+                <tr th:each="r : ${progressHistory}">
+                    <td th:text="${r.recordDate}"></td><td th:text="${fmt.pct(r.physicalProgressPercent)}"></td><td th:text="${r.completedWork}"></td>
+                </tr>
+            </table>
+        </section>
+    </section>
+    <section class="tab-panel" id="tab-timeline">
+        <section class="card">
+            <h3>Timeline &amp; Recent Work</h3>
+            <div th:each="e : ${events}">
+                <p><b th:text="${e.title}">Event</b><br>
+                    <span class="muted" th:text="${#temporals.format(e.eventAt,'dd MMM yyyy')}">Date</span><br>
+                    <span th:text="${e.detail}">Detail</span></p>
+                <img th:if="${e.photoUrl != null}" th:src="${e.photoUrl}" alt="Site photo" style="max-width:100%;border-radius:12px">
+            </div>
+            <p class="muted" th:if="${#lists.isEmpty(events)}">No timeline events yet.</p>
+        </section>
+    </section>
+    <section class="tab-panel" id="tab-evidence">
+        <section class="card">
+            <h3>Citizen Feedback (Verified)</h3>
+            <div th:each="r : ${publicReports}">
+                <p><b th:text="${r.category}">Category</b>
+                    <span class="badge badge-completed" th:text="${r.status.label}">Verified</span><br>
+                    <span th:text="${r.description}">Description</span><br>
+                    <span class="muted" th:text="${r.verifierNote}">Note</span></p>
+                <img th:if="${r.evidencePath != null}" th:src="${r.evidencePath}" alt="Evidence photo" style="max-width:100%;border-radius:12px">
+                <div class="thread" th:if="${threads[r.id] != null and !#lists.isEmpty(threads[r.id])}">
+                    <div class="msg" th:each="m : ${threads[r.id]}" th:classappend="${m.kind.name() == 'AUTHORITY_REPLY' ? 'authority' : 'reporter'}">
+                        <div class="who"><b th:text="${m.authorName}">Authority</b> · <span th:text="${m.kindLabel()}">Reply</span> · <span th:text="${#temporals.format(m.createdAt,'dd MMM yyyy')}">Date</span></div>
+                        <div th:text="${m.body}">Reply text</div>
+                        <div class="muted" th:if="${m.actionTaken != null}" th:text="'Action taken: ' + ${m.actionTaken}"></div>
+                        <div class="muted" th:if="${m.expectedResolutionDate != null}" th:text="'Expected resolution: ' + ${m.expectedResolutionDate}"></div>
+                    </div>
+                </div>
+            </div>
+            <p class="muted" th:if="${#lists.isEmpty(publicReports)}">No verified reports for this project yet. Reports become public only after verification.</p>
+            <p><a class="btn btn-report" th:href="@{/report(projectId=${p.id})}">⚑ Report an issue</a></p>
+        </section>
+    </section>
+    <section class="tab-panel" id="tab-qa">
+        <section class="card">
+            <h3>Public Q&amp;A</h3>
+            <p><b>Why is spending ahead of physical work?</b><br>
+                <span class="muted">Advance payments, material stockpiling and mobilisation costs can legitimately push spending ahead of measured work. The gap is flagged so it can be verified — it is not proof of corruption.</span></p>
+            <p><b>Who answers citizen reports?</b><br>
+                <span class="muted">After verification, the report is referred to the project authority, whose official reply is sent back to the reporter and shown here.</span></p>
+            <p><a class="btn btn-primary" th:href="@{/assistant(q=${p.district})}">Ask the assistant about this project</a></p>
+        </section>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

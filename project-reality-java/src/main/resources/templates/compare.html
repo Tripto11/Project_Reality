@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Compare Projects')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="wrap">
+    <h1 class="section-title">Compare Projects</h1>
+    <p class="muted">Put any two projects side by side — budget, spending, work done and risk.</p>
+    <form method="get" th:action="@{/compare}" class="filters card reveal in">
+        <select name="a">
+            <option value="">First project…</option>
+            <option th:each="p : ${all}" th:value="${p.id}" th:text="${p.name}" th:selected="${a == p.id}"></option>
+        </select>
+        <select name="b">
+            <option value="">Second project…</option>
+            <option th:each="p : ${all}" th:value="${p.id}" th:text="${p.name}" th:selected="${b == p.id}"></option>
+        </select>
+        <button class="btn btn-primary" type="submit" style="width:auto">Compare</button>
+    </form>
+    <div class="grid grid-2" style="margin-top:24px">
+        <section class="card reveal in" th:if="${viewA != null}" th:with="v=${viewA}">
+            <span class="badge" th:classappend="'badge-risk-' + ${#strings.toLowerCase(v.risk.level())}"
+                  th:text="'Risk ' + ${v.risk.total()} + '/100'">Risk</span>
+            <h3><a th:href="@{/projects/{id}(id=${v.project.id})}" th:text="${v.project.name}">Project</a></h3>
+            <p class="muted" th:text="${v.project.type} + ' · ' + ${v.project.district} + ', ' + ${v.project.division}"></p>
+            <div class="tiles">
+                <div class="tile"><small>Budget</small><b th:text="${fmt.money(v.project.effectiveBudget())}"></b></div>
+                <div class="tile"><small>Spent</small><b th:text="${fmt.money(v.expenditure())}"></b></div>
+                <div class="tile"><small>Spending</small><b th:text="${fmt.pct(v.financialProgress)}"></b></div>
+                <div class="tile"><small>Work done</small><b th:text="${fmt.pct(v.physicalProgress)}"></b></div>
+            </div>
+            <div class="bar-row"><div class="bar-label"><span>Financial</span><b th:text="${fmt.pct(v.financialProgress)}"></b></div>
+                <div class="bar bar-fin"><i th:attr="data-width=${v.financialProgress}"></i></div></div>
+            <div class="bar-row"><div class="bar-label"><span>Physical</span><b th:text="${fmt.pct(v.physicalProgress)}"></b></div>
+                <div class="bar bar-phys"><i th:attr="data-width=${v.physicalProgress}"></i></div></div>
+            <div class="alert" th:if="${v.needsReview}">⚠ Needs Review — a verification signal, not proof of corruption.</div>
+        </section>
+        <section class="card reveal in" th:if="${viewB != null}" th:with="v=${viewB}">
+            <span class="badge" th:classappend="'badge-risk-' + ${#strings.toLowerCase(v.risk.level())}"
+                  th:text="'Risk ' + ${v.risk.total()} + '/100'">Risk</span>
+            <h3><a th:href="@{/projects/{id}(id=${v.project.id})}" th:text="${v.project.name}">Project</a></h3>
+            <p class="muted" th:text="${v.project.type} + ' · ' + ${v.project.district} + ', ' + ${v.project.division}"></p>
+            <div class="tiles">
+                <div class="tile"><small>Budget</small><b th:text="${fmt.money(v.project.effectiveBudget())}"></b></div>
+                <div class="tile"><small>Spent</small><b th:text="${fmt.money(v.expenditure())}"></b></div>
+                <div class="tile"><small>Spending</small><b th:text="${fmt.pct(v.financialProgress)}"></b></div>
+                <div class="tile"><small>Work done</small><b th:text="${fmt.pct(v.physicalProgress)}"></b></div>
+            </div>
+            <div class="bar-row"><div class="bar-label"><span>Financial</span><b th:text="${fmt.pct(v.financialProgress)}"></b></div>
+                <div class="bar bar-fin"><i th:attr="data-width=${v.financialProgress}"></i></div></div>
+            <div class="bar-row"><div class="bar-label"><span>Physical</span><b th:text="${fmt.pct(v.physicalProgress)}"></b></div>
+                <div class="bar bar-phys"><i th:attr="data-width=${v.physicalProgress}"></i></div></div>
+            <div class="alert" th:if="${v.needsReview}">⚠ Needs Review — a verification signal, not proof of corruption.</div>
+        </section>
+    </div>
+    <p class="muted" th:if="${viewA == null or viewB == null}">Choose two projects above to compare them.</p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

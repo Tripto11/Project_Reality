@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Track Report')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="wrap">
+    <div class="card form-card reveal in">
+        <h1>Track Your Report</h1>
+
+        <div th:if="${trackingId != null}">
+            <div class="alert alert-ok">Report submitted successfully. Save your tracking ID:</div>
+            <div class="tracking-id" id="trackingIdText" th:text="${trackingId}">PR-2026-000000</div>
+            <p style="text-align:center;margin-top:14px">
+                <button class="btn btn-primary" id="copyTracking" type="button">Copy tracking ID</button>
+            </p>
+        </div>
+
+        <form method="get" th:action="@{/track}">
+            <label>Tracking ID</label>
+            <input type="text" name="trackingId" placeholder="PR-2026-100231" required>
+            <p style="margin-top:18px"><button class="btn btn-primary" type="submit">Track</button></p>
+        </form>
+
+        <div class="alert alert-error" th:if="${notFound != null}"
+             th:text="'No report found with tracking ID ' + ${notFound} + '. Check the ID and try again.'"></div>
+
+        <div th:if="${report != null}">
+            <h3 th:text="${report.trackingId}">PR-2026-000000</h3>
+            <p><b th:text="${report.category}">Category</b> -
+                <span class="badge badge-ongoing" th:text="${report.status.label}">Submitted</span></p>
+            <p th:text="${report.description}">Description</p>
+            <p class="muted" th:if="${report.project != null}" th:text="'Project: ' + ${report.project.name}"></p>
+            <p class="muted" th:text="'Submitted: ' + ${#temporals.format(report.createdAt,'dd MMM yyyy HH:mm')}
+                + ' - Last updated: ' + ${#temporals.format(report.updatedAt,'dd MMM yyyy HH:mm')}"></p>
+            <div class="stepper">
+                <span class="step" th:each="s : ${steps}"
+                      th:classappend="${s.ordinal() < report.status.ordinal() ? 'done' : (s == report.status ? 'current' : '')}"
+                      th:text="${s.label}">Step</span>
+            </div>
+            <p class="muted" th:if="${report.verifierNote != null}" th:text="${report.verifierNote}"></p>
+            <p class="muted">Verified Observation means the observation was checked against evidence.
+                It is not confirmed misconduct.</p>
+            <div th:if="${message}" class="alert alert-ok" th:text="${message}"></div>
+            <h3 style="margin-top:26px">Conversation with the authority</h3>
+            <div class="thread" th:if="${thread != null and !#lists.isEmpty(thread)}">
+                <div class="msg" th:each="m : ${thread}"
+                     th:classappend="${m.kind.name() == 'AUTHORITY_REPLY' ? 'authority' : 'reporter'}">
+                    <div class="who"><b th:text="${m.authorName}">Authority</b> ·
+                        <span th:text="${m.kindLabel()}">Reply</span> ·
+                        <span th:text="${#temporals.format(m.createdAt,'dd MMM yyyy HH:mm')}">Date</span></div>
+                    <div th:text="${m.body}">Reply text</div>
+                    <div class="muted" th:if="${m.actionTaken != null}" th:text="'Action taken: ' + ${m.actionTaken}"></div>
+                    <div class="muted" th:if="${m.expectedResolutionDate != null}"
+                         th:text="'Expected resolution: ' + ${m.expectedResolutionDate}"></div>
+                    <div class="muted" th:if="${m.documentRef != null}" th:text="'Document: ' + ${m.documentRef}"></div>
+                </div>
+            </div>
+            <p class="muted" th:if="${thread == null or #lists.isEmpty(thread)}">
+                No authority reply yet. When the project authority responds, the reply will appear
+                here and in your notifications.</p>
+            <form th:if="${canFollowUp}" method="post"
+                  th:action="@{/track/{tid}/followup(tid=${report.trackingId})}">
+                <label>Reply to the authority</label>
+                <textarea name="body" rows="3" placeholder="Your message…"></textarea>
+                <p style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+                    <button class="btn btn-primary" type="submit" name="kind" value="accepted">✓ Resolved — close report</button>
+                    <button class="btn btn-report" type="submit" name="kind" value="not_resolved">Not resolved</button>
+                    <button class="btn" type="submit" name="kind" value="comment">Send comment</button>
+                </p>
+            </form>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

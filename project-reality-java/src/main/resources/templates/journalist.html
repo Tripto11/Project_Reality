@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Journalist Dashboard')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="wrap">
+<h1 class="section-title">Journalist Dashboard</h1>
+<p class="muted">Public, verified citizen observations with project context for reporting.</p>
+    <section class="card reveal in" th:each="r : ${reports}" style="margin-bottom:18px">
+        <b th:text="${r.trackingId}">PR-2026-000000</b>
+        <span class="badge badge-completed" th:text="${r.status.label}">Verified</span>
+        <h3 th:text="${r.category}">Category</h3>
+        <p th:text="${r.description}">Description</p>
+        <p class="muted" th:if="${r.project != null}" th:text="'Project: ' + ${r.project.name}"></p>
+        <p class="muted" th:text="${r.verifierNote}"></p>
+    </section>
+    <p class="muted" th:if="${#lists.isEmpty(reports)}">Nothing here yet.</p>
+
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

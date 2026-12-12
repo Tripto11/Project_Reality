@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="wrap">
+    <h1 class="section-title" th:text="'Welcome, ' + ${me.fullName}">Welcome</h1>
+    <p class="muted">
+        <span class="badge badge-completed" th:text="${me.role}">CITIZEN</span>
+        <span th:text="${me.email}"></span>
+        <span th:if="${me.phoneVerified}">- phone verified ✓</span>
+    </p>
+    <p>
+        <a class="btn btn-primary" th:href="@{/profile}">My profile</a>
+        <a class="btn" th:if="${me.role.name() == 'ADMIN'}" th:href="@{/admin}">Admin panel</a>
+        <a class="btn" th:if="${me.role.name() == 'VERIFIER' or me.role.name() == 'ADMIN'}" th:href="@{/verifier}">Verification queue</a>
+        <a class="btn" th:if="${me.role.name() == 'AUTHORITY' or me.role.name() == 'ADMIN'}" th:href="@{/authority}">Authority dashboard</a>
+        <a class="btn" th:if="${me.role.name() == 'JOURNALIST' or me.role.name() == 'ADMIN'}" th:href="@{/journalist}">Journalist dashboard</a>
+        <a class="btn btn-report" th:href="@{/report}">⚑ Report an issue</a>
+    </p>
+
+    <section class="card reveal in" style="margin-top:26px"
+             th:if="${notifications != null and !#lists.isEmpty(notifications)}">
+        <h3>Notifications</h3>
+        <div class="notif" th:each="n : ${notifications}">
+            <b th:text="${n.title}">Notification</b>
+            <span class="muted" th:text="' · ' + ${#temporals.format(n.createdAt,'dd MMM yyyy HH:mm')}"></span>
+            <div th:text="${n.body}"></div>
+            <a th:if="${n.link != null}" th:href="${n.link}">Open</a>
+        </div>
+    </section>
+
+    <section class="card reveal in" style="margin-top:26px">
+        <h3>My Reports</h3>
+        <table th:if="${!#lists.isEmpty(myReports)}">
+            <tr><th>Tracking ID</th><th>Category</th><th>Project</th><th>Status</th><th>Submitted</th></tr>
+            <tr th:each="r : ${myReports}">
+                <td><a th:href="@{/track(trackingId=${r.trackingId})}" th:text="${r.trackingId}"></a></td>
+                <td th:text="${r.category}"></td>
+                <td th:text="${r.project != null ? r.project.name : '-'}"></td>
+                <td><span class="badge badge-ongoing" th:text="${r.status.label}"></span></td>
+                <td th:text="${#temporals.format(r.createdAt,'dd MMM yyyy')}"></td>
+            </tr>
+        </table>
+        <div th:each="r : ${myReports}"
+             th:if="${threads[r.id] != null and !#lists.isEmpty(threads[r.id])}">
+            <h4 th:text="'Conversation · ' + ${r.trackingId}"></h4>
+            <div class="thread">
+                <div class="msg" th:each="m : ${threads[r.id]}"
+                     th:classappend="${m.kind.name() == 'AUTHORITY_REPLY' ? 'authority' : 'reporter'}">
+                    <div class="who"><b th:text="${m.authorName}">Authority</b> ·
+                        <span th:text="${m.kindLabel()}">Reply</span></div>
+                    <div th:text="${m.body}">Reply text</div>
+                </div>
+            </div>
+        </div>
+        <p class="muted" th:if="${#lists.isEmpty(myReports)}">You have not submitted any reports yet.</p>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

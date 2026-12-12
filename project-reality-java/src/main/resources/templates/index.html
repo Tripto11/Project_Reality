@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="wrap">
+    <section class="hero">
+        <div class="echo">REALITY</div>
+        <div class="echo2">BANGLADESH</div>
+        <div class="particles" aria-hidden="true">
+            <i style="left:8%;top:18%"></i><i style="left:22%;top:64%;animation-delay:-1s"></i>
+            <i style="left:44%;top:12%;animation-delay:-2s"></i><i style="left:63%;top:78%;animation-delay:-.5s"></i>
+            <i style="left:81%;top:26%;animation-delay:-3s"></i><i style="left:93%;top:58%;animation-delay:-1.6s"></i>
+            <i style="left:35%;top:86%;animation-delay:-2.4s"></i><i style="left:72%;top:8%;animation-delay:-.8s"></i>
+        </div>
+        <div class="light-trail" style="top:22%;left:0" aria-hidden="true"></div>
+        <div class="light-trail" style="top:68%;left:0;animation-delay:-4.5s" aria-hidden="true"></div>
+        <div class="hero-grid">
+            <div>
+                <span class="eyebrow">Public Project Monitoring · Bangladesh</span>
+                <h1><span class="word" style="animation-delay:.05s">Know</span>
+                    <span class="word" style="animation-delay:.18s">Where</span><br>
+                    <span class="word" style="animation-delay:.31s">Your</span>
+                    <span class="word glow" style="animation-delay:.44s">Money</span>
+                    <span class="word" style="animation-delay:.57s">Goes</span></h1>
+                <p class="lead">Track government development projects across Bangladesh — approved
+                    budget, money released, money spent, and how much work is actually done on
+                    the ground.</p>
+                <div class="search-glow">
+                    <form method="get" th:action="@{/projects}">
+                        <input type="search" name="q" placeholder="Search a project, district or code…">
+                        <button type="submit">Search</button>
+                    </form>
+                </div>
+                <p>
+                    <a class="btn btn-primary" th:href="@{/projects}">Browse Projects</a>
+                    <a class="btn" th:href="@{/map}">View Map</a>
+                    <a class="btn btn-report" th:href="@{/report}">⚑ Report an Issue</a>
+                </p>
+                <div class="hud">
+                    <div class="stat reveal"><b data-count="15" th:attr="data-count=${totalProjects}">0</b><span>Projects tracked</span></div>
+                    <div class="stat reveal"><b th:text="${totalBudget}">৳0</b><span>Total budget (demo data)</span></div>
+                    <div class="stat reveal"><b th:text="${totalSpent}">৳0</b><span>Reported spent</span></div>
+                    <div class="stat reveal"><b data-count="0" th:attr="data-count=${flagged}">0</b><span>Flagged for review</span></div>
+                </div>
+            </div>
+            <div class="map-stage reveal">
+                <div class="orbit o1" aria-hidden="true"><i></i></div>
+                <div class="orbit o2" aria-hidden="true"><i></i></div>
+                <div class="map-tilt hud-frame">
+                    <iframe class="hero-map" loading="lazy" title="Bangladesh map"
+                            src="https://maps.google.com/maps?q=Bangladesh&z=7&output=embed"></iframe>
+                    <div class="radar" aria-hidden="true"></div>
+                    <div class="hud-chip c1"><span class="live-dot"><i></i>LIVE</span>
+                        <b th:text="${totalProjects} + ' projects'">15 projects</b>across 8 divisions</div>
+                    <div class="hud-chip c2"><b th:text="${ongoing} + ' ongoing'">8 ongoing</b>
+                        budget vs work on the ground</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="ticker" aria-hidden="true">
+        <div class="ticker-track">
+            <span th:each="v : ${views}" th:text="${v.project.name} + ' - spent ' + ${fmt.pct(v.financialProgress)} + ' - work done ' + ${fmt.pct(v.physicalProgress)}">Project</span>
+            <span th:each="v : ${views}" th:text="${v.project.name} + ' - spent ' + ${fmt.pct(v.financialProgress)} + ' - work done ' + ${fmt.pct(v.physicalProgress)}">Project</span>
+        </div>
+    </div>
+
+    <h2 class="section-title reveal">Featured Projects</h2>
+    <p class="muted reveal">Budget vs physical progress at a glance. A gap is a signal to verify - never proof of corruption.</p>
+    <div class="grid grid-3">
+        <article class="card reveal" th:each="v : ${featured}" th:classappend="'risk-' + ${#strings.toLowerCase(v.risk.level())}">
+            <span class="badge" th:classappend="'badge-' + ${#strings.toLowerCase(v.project.status.name())}"
+                  th:text="${v.project.status}">ONGOING</span>
+            <span class="badge" th:classappend="'badge-risk-' + ${#strings.toLowerCase(v.risk.level())}"
+                  th:text="'Risk ' + ${v.risk.total()} + '/100'">Risk</span>
+            <span class="badge badge-demo" th:if="${v.project.demoData}">Demo data</span>
+            <h3><a th:href="@{/projects/{id}(id=${v.project.id})}" th:text="${v.project.name}">Project</a></h3>
+            <p class="muted" th:text="${v.project.type} + ' - ' + ${v.project.upazila} + ', ' + ${v.project.district}">Type - Place</p>
+            <div class="bar-row">
+                <div class="bar-label"><span>Financial progress (spending)</span><b th:text="${fmt.pct(v.financialProgress)}">0%</b></div>
+                <div class="bar bar-fin"><i th:attr="data-width=${v.financialProgress}"></i></div>
+            </div>
+            <div class="bar-row">
+                <div class="bar-label"><span>Physical progress (work on the ground)</span><b th:text="${fmt.pct(v.physicalProgress)}">0%</b></div>
+                <div class="bar bar-phys"><i th:attr="data-width=${v.physicalProgress}"></i></div>
+            </div>
+            <div class="alert" th:if="${v.needsReview}">
+                ⚠ Needs Review - spending is <b th:text="${fmt.pct(v.gap)}">0%</b> ahead of physical work.
+                This can have legitimate causes; it is a verification signal, not proof of corruption.
+            </div>
+            <p><b th:text="${fmt.money(v.project.effectiveBudget())}">৳0</b>
+                <span class="muted">budget - spent</span>
+                <b th:text="${fmt.money(v.expenditure())}">৳0</b></p>
+        </article>
+    </div>
+
+    <div class="grid grid-2" style="margin-top:44px">
+        <section class="card reveal">
+            <h3>Latest Updates</h3>
+            <div th:each="e : ${latestEvents}">
+                <p><b th:text="${e.title}">Update</b><br>
+                    <span class="muted" th:text="${e.project.name} + ' - ' + ${#temporals.format(e.eventAt,'dd MMM yyyy')}">Project</span><br>
+                    <span th:text="${e.detail}">Detail</span></p>
+            </div>
+            <p class="muted" th:if="${#lists.isEmpty(latestEvents)}">No updates yet.</p>
+        </section>
+        <section class="card reveal">
+            <h3>Latest Verified Citizen Reports</h3>
+            <div th:each="r : ${verifiedReports}">
+                <p><b th:text="${r.category}">Category</b>
+                    <span class="badge badge-completed" th:text="${r.status.label}">Verified</span><br>
+                    <span th:text="${r.description}">Description</span><br>
+                    <span class="muted" th:text="${r.project != null ? r.project.name : ''}">Project</span></p>
+            </div>
+            <p class="muted" th:if="${#lists.isEmpty(verifiedReports)}">No verified reports yet.</p>
+            <p class="muted">Reports become public only after verification. A verified observation
+                is not confirmed misconduct.</p>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

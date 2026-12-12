@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Profile')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="wrap">
+    <div class="card form-card reveal in">
+        <div style="text-align:center">
+            <img class="avatar" th:if="${me.photoPath != null}" th:src="${me.photoPath}" alt="Profile photo">
+            <h1 th:text="${me.fullName}">Name</h1>
+            <p class="muted">
+                <span class="badge badge-completed" th:text="${me.role}">CITIZEN</span><br>
+                <span th:text="${me.email}"></span><br>
+                <span th:if="${me.phone != null}" th:text="${me.phone} + (${me.phoneVerified} ? ' (verified ✓)' : '')"></span>
+            </p>
+        </div>
+        <div class="alert alert-ok" th:if="${message != null}" th:text="${message}"></div>
+        <form th:action="@{/profile}" method="post" enctype="multipart/form-data">
+            <label>Full name</label>
+            <input type="text" name="fullName" th:value="${me.fullName}" required>
+            <div class="grid grid-2">
+                <div><label>Home district</label><input type="text" name="district" th:value="${me.district}"></div>
+                <div><label>Occupation</label><input type="text" name="occupation" th:value="${me.occupation}"></div>
+            </div>
+            <label>Short bio</label>
+            <textarea name="bio" rows="3" th:text="${me.bio}"></textarea>
+            <label>Profile photo</label>
+            <input type="file" name="photo" accept="image/*">
+            <p style="margin-top:20px"><button class="btn btn-primary" type="submit">Save profile</button></p>
+        </form>
+        <h3 style="margin-top:30px">My Reports</h3>
+        <p class="muted" th:if="${#lists.isEmpty(myReports)}">No reports yet.</p>
+        <p th:each="r : ${myReports}">
+            <a th:href="@{/track(trackingId=${r.trackingId})}" th:text="${r.trackingId}"></a> -
+            <span th:text="${r.category}"></span> -
+            <span class="badge badge-ongoing" th:text="${r.status.label}"></span>
+        </p>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

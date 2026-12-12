@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Map')}">
+</head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="wrap">
+    <h1 class="section-title">Live Project Map</h1>
+    <p class="muted">Real street map of Bangladesh. Tap a pin or a district - the project's full
+        details and recent work open right here on the map.</p>
+
+    <div class="chips" id="districtChips"></div>
+
+    <div class="map-shell hud-frame reveal" id="mapShell">
+        <div id="bdMap"></div>
+        <div class="hud-chip c1"><span class="live-dot"><i></i>LIVE</span><b>Live project map</b>Tap a pin for full details</div>
+        <div class="focus-readout" id="focusReadout">FOCUS · BANGLADESH · 23.70, 90.40 · Z7</div>
+        <aside class="map-panel" id="mapPanel">
+            <button class="btn btn-ghost" id="panelClose" style="float:right">✕</button>
+            <div id="panelBody"><p class="muted">Select a pin to see project details.</p></div>
+        </aside>
+    </div>
+    <p style="margin-top:14px">
+        <a class="btn" target="_blank" rel="noopener"
+           href="https://www.google.com/maps/search/?api=1&query=Bangladesh">Open Bangladesh in Google Maps</a>
+    </p>
+
+    <section class="card reveal" style="margin-top:26px">
+        <h3>Bangladesh on Google Maps</h3>
+        <p class="muted">The real Google Map of the whole country. Pick a project below and this
+            map zooms straight to it.</p>
+        <iframe class="gmap-frame" id="gmapFrame" loading="lazy" allowfullscreen
+                th:src="${googleMapsApiKey != null and !googleMapsApiKey.isEmpty()}
+                    ? 'https://www.google.com/maps/embed/v1/place?key=' + ${googleMapsApiKey} + '&q=Bangladesh'
+                    : 'https://maps.google.com/maps?q=Bangladesh&z=7&output=embed'"></iframe>
+    </section>
+
+    <h2 class="section-title">Recent Work at This Location</h2>
+    <div id="recentWork"><p class="muted">Tap a pin or district above to see recent work there.</p></div>
+</main>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script th:inline="javascript">
+    var PROJECTS = [
+        /*[# th:each="v : ${views}"]*/
+        {
+            id: /*[[${v.project.id}]]*/ 0,
+            code: /*[[${v.project.code}]]*/ "",
+            name: /*[[${v.project.name}]]*/ "",
+            type: /*[[${v.project.type}]]*/ "",
+            district: /*[[${v.project.district}]]*/ "",
+            upazila: /*[[${v.project.upazila}]]*/ "",
+            division: /*[[${v.project.division}]]*/ "",
+            lat: /*[[${v.project.latitude}]]*/ 23.7,
+            lng: /*[[${v.project.longitude}]]*/ 90.4,
+            status: /*[[${v.project.status.name()}]]*/ "",
+            budget: /*[[${fmt.money(v.project.effectiveBudget())}]]*/ "",
+            released: /*[[${fmt.money(v.released())}]]*/ "",
+            spent: /*[[${fmt.money(v.expenditure())}]]*/ "",
+            remaining: /*[[${fmt.money(v.remaining())}]]*/ "",
+            finPct: /*[[${v.financialProgress}]]*/ 0,
+            physPct: /*[[${v.physicalProgress}]]*/ 0,
+            gap: /*[[${v.gap}]]*/ 0,
+            needsReview: /*[[${v.needsReview}]]*/ false,
+            risk: /*[[${v.risk.total()}]]*/ 0,
+            riskLevel: /*[[${v.risk.level()}]]*/ "",
+            contractor: /*[[${v.project.contractor}]]*/ "",
+            ministry: /*[[${v.project.ministry}]]*/ "",
+            agency: /*[[${v.project.agency}]]*/ "",
+            start: /*[[${v.project.startDate}]]*/ "",
+            end: /*[[${v.project.expectedEndDate}]]*/ "",
+            description: /*[[${v.project.description}]]*/ "",
+            demo: /*[[${v.project.demoData}]]*/ true
+        },
+        /*[/]*/
+    ];
+
+    var map = L.map("bdMap", { scrollWheelZoom: true }).setView([23.7, 90.4], 7);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+        attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+        maxZoom: 19
+    }).addTo(map);
+
+    function pinIcon(risk) {
+        var color = risk >= 60 ? "#ff4d5e" : risk >= 30 ? "#ffb020" : "#10d9a3";
+        return L.divIcon({
+            className: "",
+            html: '<div style="width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);'
+                + 'background:' + color + ';border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.45)"></div>',
+            iconSize: [26, 26], iconAnchor: [13, 24]
+        });
+    }
+
+    var panel = document.getElementById("mapPanel");
+    var panelBody = document.getElementById("panelBody");
+    var recent = document.getElementById("recentWork");
+    var gmap = document.getElementById("gmapFrame");
+    var apiKey = /*[[${googleMapsApiKey}]]*/ "";
+
+    function showProject(p) {
+        map.flyTo([p.lat, p.lng], 11, { duration: 1.6 });
+        var shell = document.getElementById("mapShell");
+        shell.classList.remove("focus-flash"); void shell.offsetWidth;
+        shell.classList.add("focus-flash");
+        document.getElementById("focusReadout").textContent =
+            "FOCUS · " + p.district.toUpperCase() + " · " + p.lat.toFixed(2) + ", " + p.lng.toFixed(2) + " · Z11";
+        panelBody.innerHTML =
+            '<span class="badge badge-ongoing">' + p.status + '</span> '
+            + '<span class="badge badge-risk-' + p.riskLevel.toLowerCase() + '">Risk ' + p.risk + '/100</span>'
+            + (p.demo ? ' <span class="badge badge-demo">Demo data</span>' : '')
+            + '<h3>' + p.name + '</h3>'
+            + '<p class="muted">' + p.type + ' - ' + p.upazila + ', ' + p.district + ', ' + p.division + ' Division</p>'
+            + '<p>' + p.description + '</p>'
+            + '<div class="bar-row"><div class="bar-label"><span>Financial progress (spending)</span><b>' + p.finPct + '%</b></div>'
+            + '<div class="bar bar-fin"><i style="width:' + Math.min(100, p.finPct) + '%"></i></div></div>'
+            + '<div class="bar-row"><div class="bar-label"><span>Physical progress (work on the ground)</span><b>' + p.physPct + '%</b></div>'
+            + '<div class="bar bar-phys"><i style="width:' + Math.min(100, p.physPct) + '%"></i></div></div>'
+            + (p.needsReview ? '<div class="alert">⚠ Needs Review - spending is ' + p.gap
+                + '% ahead of physical work. A verification signal, not proof of corruption.</div>' : '')
+            + '<div class="tiles">'
+            + '<div class="tile"><small>Approved budget</small><b>' + p.budget + '</b></div>'
+            + '<div class="tile"><small>Funds released</small><b>' + p.released + '</b></div>'
+            + '<div class="tile"><small>Expenditure</small><b>' + p.spent + '</b></div>'
+            + '<div class="tile"><small>Remaining</small><b>' + p.remaining + '</b></div>'
+            + '</div>'
+            + '<p class="muted">Contractor: ' + p.contractor + '<br>Ministry: ' + p.ministry
+            + '<br>Agency: ' + p.agency + '<br>' + p.start + ' → ' + p.end + '</p>'
+            + '<p><a class="btn btn-primary" href="/projects/' + p.id + '">View full details</a> '
+            + '<a class="btn btn-report" href="/report?projectId=' + p.id + '">⚑ Report an issue</a></p>'
+            + '<p><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='
+            + p.lat + ',' + p.lng + '">Open in Google Maps</a></p>';
+        panel.classList.add("open");
+        recent.innerHTML = '<div class="card"><h3>Recent work - ' + p.name + '</h3>'
+            + '<p>Work done: <b>' + p.physPct + '%</b> - Spending: <b>' + p.finPct + '%</b> - Status: <b>'
+            + p.status + '</b></p><p class="muted">Open the full project page for dated progress '
+            + 'measurements, timeline, photos and verified citizen reports.</p>'
+            + '<p><a class="btn btn-primary" href="/projects/' + p.id + '">View full details</a></p></div>';
+        gmap.src = apiKey
+            ? "https://www.google.com/maps/embed/v1/place?key=" + apiKey + "&q=" + p.lat + "," + p.lng
+            : "https://maps.google.com/maps?q=" + p.lat + "," + p.lng + "&z=12&output=embed";
+    }
+
+    PROJECTS.forEach(function (p) {
+        L.marker([p.lat, p.lng], { icon: pinIcon(p.risk) }).addTo(map)
+            .on("click", function () { showProject(p); });
+    });
+
+    var districts = {};
+    PROJECTS.forEach(function (p) { districts[p.district] = p; });
+    var chips = document.getElementById("districtChips");
+    Object.keys(districts).sort().forEach(function (d) {
+        var b = document.createElement("button");
+        b.className = "chip"; b.textContent = d;
+        b.onclick = function () {
+            document.querySelectorAll(".chip").forEach(function (c) { c.classList.remove("active"); });
+            b.classList.add("active");
+            showProject(districts[d]);
+        };
+        chips.appendChild(b);
+    });
+
+    document.getElementById("panelClose").onclick = function () {
+        panel.classList.remove("open");
+        map.flyTo([23.7, 90.4], 7, { duration: 1.2 });
+    };
+</script>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Assistant')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="wrap">
+    <div class="card form-card reveal in" style="max-width:820px">
+        <span class="eyebrow">AI Assistant</span>
+        <h1>Ask about a project</h1>
+        <p class="muted">I answer only from stored platform data, with the project code and
+            last-update date cited. I never invent answers.</p>
+        <div class="search-glow" style="max-width:none">
+            <form method="get" th:action="@{/assistant}">
+                <input type="search" name="q" th:value="${q}"
+                       placeholder="Try: Cumilla · which projects are flagged for review?">
+                <button type="submit">Ask</button>
+            </form>
+        </div>
+        <p class="chips">
+            <a class="chip" th:href="@{/assistant(q='Cumilla')}">Cumilla</a>
+            <a class="chip" th:href="@{/assistant(q='Dhaka')}">Dhaka</a>
+            <a class="chip" th:href="@{/assistant(q='which projects are flagged for review?')}">Flagged for review</a>
+            <a class="chip" th:href="@{/assistant(q='total budget')}">Total budget</a>
+        </p>
+        <div class="thread" th:if="${answer != null}">
+            <div class="msg authority">
+                <div class="who"><b>Project Reality Assistant</b></div>
+                <div th:text="${answer}">Answer</div>
+                <p th:if="${answerView != null}">
+                    <a class="btn btn-primary" th:href="@{/projects/{id}(id=${answerView.project.id})}">View full details</a>
+                </p>
+                <div th:if="${answerList != null}">
+                    <p th:each="v : ${answerList}">
+                        <a th:href="@{/projects/{id}(id=${v.project.id})}" th:text="${v.project.name}">Project</a>
+                        <span class="muted" th:text="' · risk ' + ${v.risk.total()} + '/100'"></span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

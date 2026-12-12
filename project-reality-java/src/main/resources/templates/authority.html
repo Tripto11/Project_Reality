@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Respond to Reports')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main class="wrap">
+<h1 class="section-title">Authority Response Panel</h1>
+<p class="muted">Verified observations referred for official response. Your reply is sent back to the
+    reporter as a reply to their report. A verified observation is not confirmed misconduct.</p>
+<div class="alert alert-ok" th:if="${message}" th:text="${message}"></div>
+    <section class="card reveal in" th:each="r : ${reports}" style="margin-bottom:22px">
+        <b th:text="${r.trackingId}">PR-2026-000000</b>
+        <span class="badge badge-completed" th:text="${r.status.label}">Verified</span>
+        <h3 th:text="${r.category}">Category</h3>
+        <p th:text="${r.description}">Description</p>
+        <p class="muted" th:if="${r.project != null}" th:text="'Project: ' + ${r.project.name}"></p>
+        <p class="muted" th:text="${r.verifierNote}"></p>
+        <img th:if="${r.evidencePath != null}" th:src="${r.evidencePath}" alt="Evidence photo"
+             style="max-width:420px;width:100%;border-radius:12px">
+        <div class="thread" th:if="${threads[r.id] != null and !#lists.isEmpty(threads[r.id])}">
+            <div class="msg" th:each="m : ${threads[r.id]}"
+                 th:classappend="${m.kind.name() == 'AUTHORITY_REPLY' ? 'authority' : 'reporter'}">
+                <div class="who"><b th:text="${m.authorName}">Authority</b> ·
+                    <span th:text="${m.kindLabel()}">Reply</span> ·
+                    <span th:text="${#temporals.format(m.createdAt,'dd MMM yyyy HH:mm')}">Date</span>
+                    <span class="badge badge-demo" th:if="${m.hidden}">Hidden</span></div>
+                <div th:text="${m.body}">Reply text</div>
+                <div class="muted" th:if="${m.actionTaken != null}" th:text="'Action taken: ' + ${m.actionTaken}"></div>
+                <div class="muted" th:if="${m.expectedResolutionDate != null}"
+                     th:text="'Expected resolution: ' + ${m.expectedResolutionDate}"></div>
+            </div>
+        </div>
+        <form method="post" th:action="@{/authority/reports/{id}/respond(id=${r.id})}">
+            <label>Official reply to the reporter</label>
+            <textarea name="body" rows="3" required
+                      placeholder="Thank you for the report. We have checked the site and…"></textarea>
+            <label>Action taken</label>
+            <input type="text" name="actionTaken" placeholder="e.g. Contractor instructed to repair the damaged section">
+            <div class="grid grid-2">
+                <div><label>Expected resolution date</label>
+                    <input type="date" name="expectedResolutionDate"></div>
+                <div><label>Supporting document reference (optional)</label>
+                    <input type="text" name="documentRef" placeholder="Work order / inspection report no."></div>
+            </div>
+            <p style="margin-top:16px"><button class="btn btn-primary" type="submit">Send official reply</button></p>
+        </form>
+    </section>
+    <p class="muted" th:if="${#lists.isEmpty(reports)}">Nothing here yet. Verified/referred reports will appear in this queue.</p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
