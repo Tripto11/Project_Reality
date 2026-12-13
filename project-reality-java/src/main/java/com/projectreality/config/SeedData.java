@@ -34,6 +34,15 @@ public class SeedData implements CommandLineRunner {
     @Value("${app.seed.enabled:true}")
     private boolean seedEnabled;
 
+    @Value("${app.admin.email:admin@projectreality.local}")
+    private String adminEmail;
+
+    @Value("${app.admin.password:}")
+    private String adminPassword;
+
+    @Value("${app.seed.demo-users:false}")
+    private boolean seedDemoUsers;
+
     public SeedData(ProjectRepository projects, FinancialRecordRepository financials,
                     ProgressRecordRepository progress, CitizenReportRepository reports,
                     TimelineEventRepository timeline, UserAccountRepository users,
@@ -56,9 +65,10 @@ public class SeedData implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        if (!seedEnabled || projects.count() > 0) return;
+        if (!seedEnabled) return;
 
         seedUsers();
+        if (projects.count() > 0) return;
 
         // 1. The blueprint example: ৳10 crore road, 70% spent vs 60% work done.
         Project road = project("PRJ-BD-2026-001", "Kaliakair-Shafipur Rural Road Development Project",
@@ -234,6 +244,14 @@ public class SeedData implements CommandLineRunner {
     }
 
     private void seedUsers() {
+        // Owner admin is created only from Railway variables, never a
+        // password printed in code or on the login page.
+        if (adminPassword != null && !adminPassword.isBlank()) {
+            user("Platform Owner (Admin)", adminEmail, adminPassword, Role.ADMIN, "Dhaka");
+        }
+        // Role demo accounts are opt-in for local demos only
+        // (SEED_DEMO_USERS=true); they are off by default in production.
+        if (!seedDemoUsers) return;
         user("Platform Owner (Admin)", "admin@projectreality.local", "admin123", Role.ADMIN, "Dhaka");
         user("Demo Verification Officer", "verifier@projectreality.local", "verifier123", Role.VERIFIER, "Dhaka");
         user("Demo Project Authority", "authority@projectreality.local", "authority123", Role.AUTHORITY, "Gazipur");

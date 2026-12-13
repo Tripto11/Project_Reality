@@ -38,10 +38,10 @@
                     <a class="btn btn-report" th:href="@{/report}">⚑ Report an Issue</a>
                 </p>
                 <div class="hud">
-                    <div class="stat reveal"><b data-count="15" th:attr="data-count=${totalProjects}">0</b><span>Projects tracked</span></div>
+                    <div class="stat reveal"><b data-count="15" th:attr="data-count=${totalProjects}" th:text="${totalProjects}">15</b><span>Projects tracked</span></div>
                     <div class="stat reveal"><b th:text="${totalBudget}">৳0</b><span>Total budget (demo data)</span></div>
                     <div class="stat reveal"><b th:text="${totalSpent}">৳0</b><span>Reported spent</span></div>
-                    <div class="stat reveal"><b data-count="0" th:attr="data-count=${flagged}">0</b><span>Flagged for review</span></div>
+                    <div class="stat reveal"><b data-count="0" th:attr="data-count=${flagged}" th:text="${flagged}">0</b><span>Flagged for review</span></div>
                 </div>
             </div>
             <div class="map-stage reveal">
